@@ -2662,5 +2662,27 @@
       })();
     </script>
 
-  </body>
+  
+<script>
+/* Call-door tap repair (Dec 24, 2026): plain tel: anchors die silently in in-app
+   webviews. This handler drives the handoff itself for the (224) 999-0078 door only:
+   first window.location to the tel: URL; if the dialer has not taken over after
+   ~600ms, retry by opening the tel: URL through a fresh browsing context.
+   Same pattern as the Link Hub call-door repair that passed Roger's tap-test Dec 23. */
+(function () {
+  var door = document.querySelector('a[href="tel:+12249990078"]');
+  if (!door) return;
+  door.addEventListener('click', function (e) {
+    e.preventDefault();
+    var url = 'tel:+12249990078';
+    window.location.href = url;
+    setTimeout(function () {
+      if (!document.hidden) {
+        window.open(url, '_blank');
+      }
+    }, 600);
+  });
+})();
+</script>
+</body>
 </html>
