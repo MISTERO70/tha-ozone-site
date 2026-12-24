@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OZONE Runner — MISTER O</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#050505;color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center}
+h1{font-family:Bangers,cursive;letter-spacing:.06em;font-size:clamp(36px,9vw,64px);margin:14px 0 2px;color:#fff;text-shadow:4px 4px 0 #c1121f}
+.sub{color:#ff4d5e;font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:12px}
+#wrap{max-width:900px;margin:10px auto;padding:0 10px}
+canvas{width:100%;height:auto;background:linear-gradient(#111,#1a0507 70%,#222);border:3px solid #c1121f;border-radius:14px;touch-action:none;display:block}
+.hud{display:flex;justify-content:space-between;gap:8px;margin:10px 0;font-weight:800}
+.pill{background:#161616;border:1px solid #333;border-radius:999px;padding:8px 14px}
+button{background:#c1121f;color:#fff;border:0;border-radius:999px;padding:13px 26px;font-family:Bangers,cursive;font-size:22px;letter-spacing:.05em;cursor:pointer}
+button:active{transform:scale(.97)}
+p.how{color:#bbb;font-size:14px;line-height:1.5}
+</style></head><body>
+<div id="wrap">
+<h1>OZONE RUNNER</h1><div class="sub">Mister O W/ Tha Info &bull; Tha Ozone</div>
+<div class="hud"><div class="pill">SCORE <span id="score">0</span></div><div class="pill">COINS <span id="coins">0</span></div><div class="pill">BEST <span id="best">0</span></div></div>
+<canvas id="c" width="900" height="420"></canvas>
+<p><button id="btn">TAP TO START / JUMP</button></p>
+<p class="how">Tap, click, or press SPACE to jump. Double-tap for a double jump.<br>Dodge the HATERS and the road blocks. Grab the gold coins. How long can you run the Ozone?</p>
+<p class="how">American Douchebag Productions — We don't rent audiences. We build our own.</p>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const S=document.getElementById('score'),C=document.getElementById('coins'),B=document.getElementById('best'),btn=document.getElementById('btn');
+let run=false,over=false,score=0,coins=0,best=+(localStorage.getItem('ozoneBest')||0),speed=6,frame=0;
+B.textContent=best;
+const ground=350;
+let p={x:90,y:ground-56,w:46,h:56,vy:0,jumps:0};
+let obs=[],coinArr=[];
+function reset(){score=0;coins=0;speed=6;frame=0;obs=[];coinArr=[];p.y=ground-p.h;p.vy=0;p.jumps=0;over=false;run=true;btn.textContent='JUMP';}
+function jump(){if(!run||over){reset();return;} if(p.jumps<2){p.vy=p.jumps==0?-15:-13;p.jumps++;}}
+btn.onclick=jump;c.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();jump();}});
+function spawn(){ if(frame%Math.max(55,110-speed*4)==0){ const t=Math.random()<.6?'block':'hater'; obs.push({x:920,y:t=='block'?ground-38:ground-62,w:t=='block'?38:44,h:t=='block'?38:62,t});}
+ if(frame%90==0) coinArr.push({x:920,y:ground-110-Math.random()*110,r:14,taken:false});}
+function drawPlayer(){ x.fillStyle='#111';x.fillRect(p.x,p.y,p.w,p.h); x.fillStyle='#c1121f';x.fillRect(p.x,p.y,p.w,10); x.fillStyle='#f5c542';x.fillRect(p.x+8,p.y+22,30,6); x.fillStyle='#fff';x.font='bold 11px Inter';x.fillText('MISTER O',p.x-4,p.y-8); // legs
+ x.fillStyle='#fff';let s=run&&p.y>=ground-p.h?Math.sin(frame*.4)*8:0; x.fillRect(p.x+6,p.y+p.h,10,14+s>0?14:6); x.fillRect(p.x+28,p.y+p.h,10,14-s>0?14:6);}
+function loop(){ requestAnimationFrame(loop); x.clearRect(0,0,900,420);
+ // skyline
+ x.fillStyle='#1c1c1c'; for(let i=0;i<9;i++){let bx=((i*120-(frame*1.2)%120)); x.fillRect(bx,140,70,210);} 
+ x.fillStyle='#c1121f';x.fillRect(0,ground,900,4); x.fillStyle='#333';x.fillRect(0,ground+4,900,66);
+ x.fillStyle='#888'; for(let i=0;i<12;i++){x.fillRect(((i*90-(frame*speed)%90)),ground+32,44,5);}
+ if(run&&!over){ frame++; score+=.15; speed=6+score/220; spawn();
+  p.vy+=.85; p.y+=p.vy; if(p.y>=ground-p.h){p.y=ground-p.h;p.vy=0;p.jumps=0;}
+  obs.forEach(o=>o.x-=speed); obs=obs.filter(o=>o.x>-60);
+  coinArr.forEach(k=>k.x-=speed); coinArr=coinArr.filter(k=>k.x>-30&&!k.taken);
+  for(const k of coinArr){ if(Math.abs((p.x+23)-(k.x))<38 && Math.abs((p.y+28)-(k.y))<46){k.taken=true;coins++;score+=25;} }
+  for(const o of obs){ if(p.x<o.x+o.w-6&&p.x+p.w>o.x+6&&p.y<o.y+o.h&&p.y+p.h>o.y){ over=true;run=false; best=Math.max(best,Math.floor(score)); localStorage.setItem('ozoneBest',best); B.textContent=best; btn.textContent='RUN IT BACK'; } }
+ }
+ // coins
+ for(const k of coinArr){ x.beginPath();x.arc(k.x,k.y,k.r,0,7);x.fillStyle='#f5c542';x.fill();x.strokeStyle='#fff';x.stroke();x.fillStyle='#111';x.font='bold 16px Inter';x.fillText('$',k.x-5,k.y+6);}
+ // obstacles
+ for(const o of obs){ if(o.t=='block'){x.fillStyle='#444';x.fillRect(o.x,o.y,o.w,o.h);x.fillStyle='#c1121f';x.fillRect(o.x,o.y,o.w,7);} else {x.fillStyle='#2b2b2b';x.fillRect(o.x,o.y,o.w,o.h);x.fillStyle='#ff4d5e';x.font='bold 10px Inter';x.fillText('HATER',o.x+2,o.y+22);x.fillStyle='#fff';x.fillText('🗣️',o.x+10,o.y+48);} }
+ drawPlayer();
+ S.textContent=Math.floor(score); C.textContent=coins;
+ if(!run&&!over){x.fillStyle='#fff';x.font='54px Bangers';x.textAlign='center';x.fillText('TAP TO RUN THE OZONE',450,190);x.textAlign='left';}
+ if(over){x.fillStyle='rgba(0,0,0,.72)';x.fillRect(0,0,900,420);x.fillStyle='#fff';x.font='64px Bangers';x.textAlign='center';x.fillText('YOU GOT CLIPPED!',450,170);x.font='28px Bangers';x.fillStyle='#f5c542';x.fillText('SCORE '+Math.floor(score)+'  •  COINS '+coins,450,220);x.fillStyle='#fff';x.font='20px Inter';x.fillText('Tap RUN IT BACK to go again',450,260);x.textAlign='left';}
+}
+loop();
+</script></body></html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Stack Check — MISTER O</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#050505;color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center}
+h1{font-family:Bangers,cursive;letter-spacing:.06em;font-size:clamp(36px,9vw,64px);margin:14px 0 2px;color:#fff;text-shadow:4px 4px 0 #1f7a3a}
+.sub{color:#5ee07d;font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:12px}
+#wrap{max-width:900px;margin:10px auto;padding:0 10px}
+canvas{width:100%;height:auto;background:linear-gradient(#0a140b,#111 65%,#1c1c1c);border:3px solid #1f7a3a;border-radius:14px;touch-action:none;display:block}
+.hud{display:flex;justify-content:space-between;gap:8px;margin:10px 0;font-weight:800;flex-wrap:wrap}
+.pill{background:#161616;border:1px solid #333;border-radius:999px;padding:8px 14px}
+button{background:#1f7a3a;color:#fff;border:0;border-radius:999px;padding:13px 26px;font-family:Bangers,cursive;font-size:22px;letter-spacing:.05em;cursor:pointer}
+p.how{color:#bbb;font-size:14px;line-height:1.5}
+</style></head><body>
+<div id="wrap">
+<h1>STACK CHECK</h1><div class="sub">$10 Tier Energy &bull; Catch The Money, Dodge The Bills</div>
+<div class="hud"><div class="pill">STACK $<span id="score">0</span></div><div class="pill">LIVES <span id="lives">3</span></div><div class="pill">BEST $<span id="best">0</span></div></div>
+<canvas id="c" width="900" height="520"></canvas>
+<p><button id="btn">START STACKIN'</button></p>
+<p class="how">Drag / move your mouse / use ← → arrow keys to move the money bag.<br>Catch the falling cash and coins (+$10 / +$25). Dodge the BILLS and the red L's — they cost you a life. Miss the cash and it’s gone.</p>
+<p class="how">American Douchebag Productions — We don't rent audiences. We build our own.</p>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const S=document.getElementById('score'),L=document.getElementById('lives'),B=document.getElementById('best'),btn=document.getElementById('btn');
+let run=false,over=false,score=0,lives=3,best=+(localStorage.getItem('stackBest')||0),frame=0;
+B.textContent=best;
+let bag={x:410,y:452,w:92,h:56};
+let items=[];
+function reset(){score=0;lives=3;frame=0;items=[];over=false;run=true;btn.textContent='STACKIN’...';}
+btn.onclick=()=>{if(!run||over)reset();};
+function moveTo(clientX){const r=c.getBoundingClientRect(); bag.x=Math.max(0,Math.min(900-bag.w,(clientX-r.left)/r.width*900-bag.w/2));}
+c.addEventListener('pointermove',e=>moveTo(e.clientX));
+c.addEventListener('pointerdown',e=>{moveTo(e.clientX); if(!run||over)reset();});
+let keys={}; addEventListener('keydown',e=>{keys[e.key]=true; if(!run&&['ArrowLeft','ArrowRight',' '].includes(e.key))reset();});
+addEventListener('keyup',e=>keys[e.key]=false);
+function spawn(){ const roll=Math.random(); let t='cash',val=10;
+ if(roll<.18){t='bill';val=0;} else if(roll<.28){t='L';val=0;} else if(roll<.48){t='coin';val=25;}
+ items.push({x:20+Math.random()*840,y:-30,vy:2.4+Math.random()*2+frame/900,t,val});}
+function loop(){ requestAnimationFrame(loop); x.clearRect(0,0,900,520);
+ x.fillStyle='#222';x.fillRect(0,508,900,12);
+ if(run&&!over){ frame++; if(keys['ArrowLeft'])bag.x=Math.max(0,bag.x-9); if(keys['ArrowRight'])bag.x=Math.min(900-bag.w,bag.x+9);
+  if(frame%34==0)spawn();
+  items.forEach(it=>it.y+=it.vy); 
+  items=items.filter(it=>{ if(it.y>470&&it.y<520&&it.x>bag.x-18&&it.x<bag.x+bag.w+18){ if(it.t=='cash'||it.t=='coin'){score+=it.val;} else {lives--;} return false;} return it.y<540;});
+  if(lives<=0){over=true;run=false;best=Math.max(best,score);localStorage.setItem('stackBest',best);B.textContent=best;btn.textContent='RUN IT BACK';}
+ }
+ // items
+ for(const it of items){ x.textAlign='center';
+  if(it.t=='cash'){x.fillStyle='#2fa84f';x.fillRect(it.x-26,it.y-14,52,28);x.fillStyle='#fff';x.font='bold 15px Inter';x.fillText('$10',it.x,it.y+5);}
+  else if(it.t=='coin'){x.beginPath();x.arc(it.x,it.y,17,0,7);x.fillStyle='#f5c542';x.fill();x.fillStyle='#111';x.font='bold 14px Inter';x.fillText('$',it.x,it.y+5);}
+  else if(it.t=='bill'){x.fillStyle='#e8e8e8';x.fillRect(it.x-28,it.y-16,56,32);x.fillStyle='#c1121f';x.font='bold 11px Inter';x.fillText('BILL',it.x,it.y+4);}
+  else {x.fillStyle='#c1121f';x.beginPath();x.arc(it.x,it.y,19,0,7);x.fill();x.fillStyle='#fff';x.font='bold 20px Bangers';x.fillText('L',it.x,it.y+7);}
+  x.textAlign='left';}
+ // bag
+ x.fillStyle='#7a4a12';x.fillRect(bag.x,bag.y,bag.w,bag.h);x.fillStyle='#a66a1b';x.fillRect(bag.x+18,bag.y-16,bag.w-36,20);
+ x.fillStyle='#fff';x.font='34px Bangers';x.textAlign='center';x.fillText('$',bag.x+bag.w/2,bag.y+40);x.textAlign='left';
+ S.textContent=score;L.textContent=Math.max(0,lives);
+ if(!run&&!over){x.fillStyle='#fff';x.font='54px Bangers';x.textAlign='center';x.fillText('CATCH THE MONEY. DODGE THE BILLS.',450,230);x.font='22px Inter';x.fillText('Tap START STACKIN’',450,270);x.textAlign='left';}
+ if(over){x.fillStyle='rgba(0,0,0,.75)';x.fillRect(0,0,900,520);x.fillStyle='#fff';x.font='64px Bangers';x.textAlign='center';x.fillText('STACK CHECK OVER',450,200);x.fillStyle='#f5c542';x.font='30px Bangers';x.fillText('YOU STACKED $'+score,450,250);x.fillStyle='#fff';x.font='20px Inter';x.fillText('Tap RUN IT BACK to stack again',450,290);x.textAlign='left';}
+}
+loop();
+</script></body></html>
