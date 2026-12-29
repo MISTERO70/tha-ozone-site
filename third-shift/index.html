@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0A09" />
+<title>THIRD SHIFT — the roster-first life planner</title>
+<link rel="manifest" href="/third-shift/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<style>
+  :root{ --void:#0A0A09; --red:#C1121F; --hot:#E5383B; --bone:#E8E6DF; --smoke:#8A8780; --panel:#141413; --panel2:#1B1A18; --line:rgba(193,18,31,.42); --calm:#7FB069; --nap:#6C8EBF; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#050505; color:var(--bone); font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; font-size:16px; line-height:1.5; }
+  header{ padding:26px 20px 8px; max-width:760px; margin:0 auto; }
+  h1{ font-family:Georgia,serif; font-size:34px; margin:0; letter-spacing:.02em; }
+  h1 span{ color:var(--hot); }
+  .tag{ color:var(--smoke); margin:4px 0 0; }
+  main{ max-width:760px; margin:0 auto; padding:10px 20px 60px; }
+  h2{ font-size:19px; margin:28px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  .day{ background:var(--panel); border:1px solid rgba(232,230,223,.09); border-radius:8px; padding:14px 16px; margin:10px 0; }
+  .day.today{ border-color:var(--red); }
+  .day h3{ margin:0 0 8px; font-size:17px; }
+  .day h3 .off{ color:var(--calm); font-size:13px; letter-spacing:.12em; }
+  .day h3 .todaytag{ color:var(--hot); font-size:13px; letter-spacing:.12em; }
+  .block{ display:flex; gap:10px; padding:5px 0; align-items:baseline; }
+  .kind{ flex:0 0 86px; font-size:12px; letter-spacing:.14em; color:var(--smoke); }
+  .kind.work{ color:var(--hot); } .kind.sleep{ color:var(--nap); } .kind.nap{ color:var(--nap); } .kind.train{ color:var(--calm); }
+  .when{ color:var(--bone); }
+  .note{ color:var(--smoke); font-size:14px; }
+  label{ display:block; font-size:13px; letter-spacing:.08em; color:var(--smoke); margin:10px 0 4px; }
+  input, select{ width:100%; background:var(--void); border:1px solid rgba(232,230,223,.22); color:var(--bone); padding:11px; font-size:16px; border-radius:4px; }
+  .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  button{ background:var(--red); color:#fff; border:none; padding:12px 18px; font-size:15px; font-weight:700; letter-spacing:.1em; border-radius:4px; cursor:pointer; margin-top:14px; }
+  button.ghost{ background:none; border:1px solid rgba(232,230,223,.3); color:var(--bone); font-weight:400; }
+  button.small{ padding:7px 12px; font-size:13px; margin-top:6px; }
+  .shiftrow{ background:var(--panel2); border-radius:6px; padding:10px 12px; margin:8px 0; }
+  .shiftrow .del{ float:right; background:none; border:none; color:var(--hot); font-size:14px; margin:0; padding:2px 4px; letter-spacing:0; }
+  .promise{ background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; color:var(--bone); }
+  img.roster{ max-width:100%; border-radius:6px; margin-top:10px; }
+  footer{ color:var(--smoke); font-size:13px; max-width:760px; margin:0 auto; padding:0 20px 40px; }
+  a{ color:var(--hot); }
+</style>
+</head>
+<body>
+<header>
+  <h1>THIRD <span>SHIFT</span></h1>
+  <p class="tag">The roster-first life planner. Your week is built around your shifts — not around somebody else's 9-to-5.</p>
+</header>
+<main>
+  <div class="promise"><strong>No scores here.</strong> This planner never grades your sleep. It shows you the windows, protects them on paper, and adjusts when life happens. Short sleep is information, not a failure.</div>
+
+  <h2>This Week</h2>
+  <div id="week"></div>
+
+  <h2>My Rotation</h2>
+  <p class="note">Your standing weekly shifts. Change them here and the whole week replans itself. Everything is saved on this device only.</p>
+  <div id="template"></div>
+  <div class="row3">
+    <div><label>Day</label><select id="tDay">
+      <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+      <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+    </select></div>
+    <div><label>Start</label><input type="time" id="tStart" value="15:00" /></div>
+    <div><label>End</label><input type="time" id="tEnd" value="23:00" /></div>
+  </div>
+  <label>Label</label><input type="text" id="tLabel" value="Work" />
+  <button id="tAdd">ADD TO ROTATION</button>
+
+  <h2>Add a One-Off Shift</h2>
+  <div class="row3">
+    <div><label>Date</label><input type="date" id="oDate" /></div>
+    <div><label>Start</label><input type="time" id="oStart" value="15:00" /></div>
+    <div><label>End</label><input type="time" id="oEnd" value="23:00" /></div>
+  </div>
+  <label>Label</label><input type="text" id="oLabel" value="Extra shift" />
+  <button id="oAdd">ADD SHIFT</button>
+  <div id="extras"></div>
+
+  <h2>Workout Days</h2>
+  <p class="note">Checked days get a training window placed where they fit — full sessions on off days, before the shift on work days. Founder's note: spine-safe — no heavy back loading.</p>
+  <div id="trainDays"></div>
+
+  <h2>Roster Photo</h2>
+  <p class="note">Snap your paper roster and keep it here for reference. (Third Shift plans from the shifts you enter; the photo is your backup copy.)</p>
+  <input type="file" id="rosterPhoto" accept="image/*" />
+  <div id="rosterWrap"></div>
+
+  <p class="note" style="margin-top:30px">A THA OZONE personal software build — American Douchebag Productions. Your data lives on this device. Nothing is uploaded, ever.</p>
+</main>
+<footer>THIRD SHIFT v1 · Built for the people the 9-to-5 apps forgot.</footer>
+
+<script>
+"use strict";
+var LS_T = "ts_template_v1", LS_E = "ts_extras_v1", LS_W = "ts_traindays_v1", LS_P = "ts_roster_v1";
+var DAYNAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+function load(key, fallback){ try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; } }
+function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+// Founder pattern preloaded: Wed–Sun 3–11 PM, off Mon/Tue.
+var template = load(LS_T, { "0":[{start:"15:00",end:"23:00",label:"Work"}], "1":[], "2":[], "3":[{start:"15:00",end:"23:00",label:"Work"}], "4":[{start:"15:00",end:"23:00",label:"Work"}], "5":[{start:"15:00",end:"23:00",label:"Work"}], "6":[{start:"15:00",end:"23:00",label:"Work"}] });
+var extras = load(LS_E, {});
+var trainDays = load(LS_W, [1,2,4,6]); // Mon Tue Thu Sat
+
+function mins(t){ var p = t.split(":"); return (+p[0])*60 + (+p[1]); }
+function fmt(m){ m = ((m % 1440) + 1440) % 1440; var h = Math.floor(m/60), mm = m % 60; var ap = h >= 12 ? "PM" : "AM"; var h12 = h % 12; if (h12 === 0) h12 = 12; return h12 + ":" + (mm < 10 ? "0" : "") + mm + " " + ap; }
+function fmtRange(a, b){ return fmt(a) + " – " + fmt(b); }
+function dateKey(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+
+function shiftsFor(date){
+  var list = (template[String(date.getDay())] || []).slice();
+  var ex = extras[dateKey(date)] || [];
+  return list.concat(ex).sort(function(a,b){ return mins(a.start) - mins(b.start); });
+}
+
+function planDay(date){
+  var blocks = [];
+  var shifts = shiftsFor(date);
+  var isTrain = trainDays.indexOf(date.getDay()) >= 0;
+  if (shifts.length === 0){
+    blocks.push({kind:"SLEEP", cls:"sleep", text: fmtRange(150, 630), note:"Anchor sleep — same window as your work days, so your body keeps one rhythm."});
+    if (isTrain) blocks.push({kind:"WORKOUT", cls:"train", text: fmtRange(660, 750), note:"Full session — off day, no clock over it. Spine-safe: no heavy back loading."});
+    blocks.push({kind:"LIFE", cls:"", text: fmtRange(660, 1320), note:"The whole day is yours — errands, family, the work that builds the other life."});
+    return {off:true, blocks:blocks};
+  }
+  var first = shifts[0], last = shifts[shifts.length-1];
+  var sStart = mins(first.start), sEnd = mins(last.end); if (sEnd <= sStart) sEnd += 1440;
+  var sleepStart = sEnd + 210; // wind down after the shift, then 8 hours protected
+  var sleepEnd = sleepStart + 480;
+  blocks.push({kind:"SLEEP", cls:"sleep", text: fmtRange(sleepStart, sleepEnd), note:"Protected main sleep — wind down after the shift, then the full window. Phone down, door closed."});
+  shifts.forEach(function(s){ blocks.push({kind:"WORK", cls:"work", text: fmtRange(mins(s.start), mins(s.end)), note: s.label || "Work"}); });
+  var napEnd = sStart - 60, napStart = napEnd - 90;
+  if (napStart > sleepEnd + 30) blocks.push({kind:"NAP", cls:"nap", text: fmtRange(napStart, napEnd), note:"Optional pre-shift nap — one full 90-minute cycle. A 20-minute top-up works too; your call."});
+  if (isTrain){
+    var wStart = sleepEnd + 30, wEnd = wStart + 75;
+    if (wEnd <= napStart - 15 || napStart <= sleepEnd + 30) blocks.push({kind:"WORKOUT", cls:"train", text: fmtRange(wStart, wEnd), note:"Before the shift, after sleep. Spine-safe: no heavy back loading."});
+  }
+  return {off:false, blocks:blocks};
+}
+
+function renderWeek(){
+  var wrap = document.getElementById("week"); wrap.innerHTML = "";
+  var now = new Date(); var monday = new Date(now); var dow = (now.getDay() + 6) % 7; monday.setDate(now.getDate() - dow);
+  for (var i = 0; i < 7; i++){
+    var d = new Date(monday); d.setDate(monday.getDate() + i);
+    var plan = planDay(d);
+    var isToday = dateKey(d) === dateKey(now);
+    var div = document.createElement("div"); div.className = "day" + (isToday ? " today" : "");
+    var head = DAYNAMES[d.getDay()] + " " + (d.getMonth()+1) + "/" + d.getDate();
+    if (plan.off) head += ' <span class="off">OFF DAY</span>';
+    if (isToday) head += ' <span class="todaytag">TODAY</span>';
+    div.innerHTML = "<h3>" + head + "</h3>" + plan.blocks.map(function(b){
+      return '<div class="block"><div class="kind ' + b.cls + '">' + b.kind + '</div><div><div class="when">' + b.text + '</div><div class="note">' + b.note + "</div></div></div>";
+    }).join("");
+    wrap.appendChild(div);
+  }
+}
+
+function renderTemplate(){
+  var wrap = document.getElementById("template"); wrap.innerHTML = "";
+  [1,2,3,4,5,6,0].forEach(function(day){
+    (template[String(day)] || []).forEach(function(s, idx){
+      var div = document.createElement("div"); div.className = "shiftrow";
+      div.innerHTML = "<strong>" + DAYNAMES[day] + "</strong> · " + fmtRange(mins(s.start), mins(s.end)) + " · " + (s.label || "Work") +
+        '<button class="del" data-day="' + day + '" data-idx="' + idx + '">remove</button>';
+      wrap.appendChild(div);
+    });
+  });
+  wrap.querySelectorAll(".del").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      template[btn.dataset.day].splice(+btn.dataset.idx, 1);
+      save(LS_T, template); renderTemplate(); renderWeek();
+    });
+  });
+  var exWrap = document.getElementById("extras"); exWrap.innerHTML = "";
+  Object.keys(extras).sort().forEach(function(k){
+    extras[k].forEach(function(s, idx){
+      var div = document.createElement("div"); div.className = "shiftrow";
+      div.innerHTML = "<strong>" + k + "</strong> · " + fmtRange(mins(s.start), mins(s.end)) + " · " + (s.label || "Shift") +
+        '<button class="del" data-k="' + k + '" data-idx="' + idx + '">remove</button>';
+      exWrap.appendChild(div);
+    });
+  });
+  exWrap.querySelectorAll(".del").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      extras[btn.dataset.k].splice(+btn.dataset.idx, 1);
+      if (!extras[btn.dataset.k].length) delete extras[btn.dataset.k];
+      save(LS_E, extras); renderTemplate(); renderWeek();
+    });
+  });
+}
+
+function renderTrainDays(){
+  var wrap = document.getElementById("trainDays"); wrap.innerHTML = "";
+  [1,2,3,4,5,6,0].forEach(function(day){
+    var lab = document.createElement("label");
+    lab.style.cssText = "display:inline-block;margin:4px 12px 4px 0;color:var(--bone);font-size:15px;letter-spacing:0";
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.style.width = "auto"; cb.checked = trainDays.indexOf(day) >= 0;
+    cb.addEventListener("change", function(){
+      if (cb.checked) trainDays.push(day); else trainDays = trainDays.filter(function(x){ return x !== day; });
+      save(LS_W, trainDays); renderWeek();
+    });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + DAYNAMES[day]));
+    wrap.appendChild(lab);
+  });
+}
+
+document.getElementById("tAdd").addEventListener("click", function(){
+  var day = document.getElementById("tDay").value;
+  var s = { start: document.getElementById("tStart").value || "15:00", end: document.getElementById("tEnd").value || "23:00", label: document.getElementById("tLabel").value || "Work" };
+  template[day] = template[day] || []; template[day].push(s);
+  save(LS_T, template); renderTemplate(); renderWeek();
+});
+document.getElementById("oAdd").addEventListener("click", function(){
+  var k = document.getElementById("oDate").value; if (!k) { alert("Pick a date first."); return; }
+  var s = { start: document.getElementById("oStart").value || "15:00", end: document.getElementById("oEnd").value || "23:00", label: document.getElementById("oLabel").value || "Shift" };
+  extras[k] = extras[k] || []; extras[k].push(s);
+  save(LS_E, extras); renderTemplate(); renderWeek();
+});
+document.getElementById("rosterPhoto").addEventListener("change", function(e){
+  var file = e.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var scale = Math.min(1, 1100 / img.width);
+      var c = document.createElement("canvas"); c.width = img.width * scale; c.height = img.height * scale;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      try { localStorage.setItem(LS_P, c.toDataURL("image/jpeg", 0.72)); } catch(err){}
+      showRoster();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+function showRoster(){
+  var src = null; try { src = localStorage.getItem(LS_P); } catch(e){}
+  document.getElementById("rosterWrap").innerHTML = src ? '<img class="roster" src="' + src + '" alt="Your roster photo" />' : "";
+}
+
+renderWeek(); renderTemplate(); renderTrainDays(); showRoster();
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/third-shift/sw.js").catch(function(){}); }
+</script>
+</body>
+</html>
