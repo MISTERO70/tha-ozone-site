@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0A09" />
+<title>SPLIT SHEET — the royalty ledger that survives your distributor</title>
+<link rel="manifest" href="/split-sheet/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<style>
+  :root{ --void:#0A0A09; --red:#C1121F; --hot:#E5383B; --bone:#E8E6DF; --smoke:#8A8780; --panel:#141413; --panel2:#1B1A18; --line:rgba(193,18,31,.42); --ok:#7FB069; --warn:#E0A526; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#050505; color:var(--bone); font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; font-size:16px; line-height:1.5; }
+  header{ padding:26px 20px 8px; max-width:820px; margin:0 auto; }
+  h1{ font-family:Georgia,serif; font-size:34px; margin:0; } h1 span{ color:var(--hot); }
+  .tag{ color:var(--smoke); margin:4px 0 0; }
+  main{ max-width:820px; margin:0 auto; padding:10px 20px 60px; }
+  h2{ font-size:19px; margin:30px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  .card{ background:var(--panel); border:1px solid rgba(232,230,223,.09); border-radius:8px; padding:14px 16px; margin:10px 0; }
+  .splitbar{ display:flex; height:12px; border-radius:6px; overflow:hidden; margin:8px 0; background:#000; }
+  .splitbar div{ height:100%; }
+  table{ width:100%; border-collapse:collapse; font-size:15px; }
+  th, td{ text-align:left; padding:7px 8px; border-bottom:1px solid rgba(232,230,223,.08); }
+  th{ color:var(--smoke); font-size:12px; letter-spacing:.12em; }
+  td.num, th.num{ text-align:right; }
+  label{ display:block; font-size:13px; letter-spacing:.08em; color:var(--smoke); margin:10px 0 4px; }
+  input, select{ width:100%; background:var(--void); border:1px solid rgba(232,230,223,.22); color:var(--bone); padding:11px; font-size:16px; border-radius:4px; }
+  .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; }
+  button{ background:var(--red); color:#fff; border:none; padding:12px 18px; font-size:15px; font-weight:700; letter-spacing:.08em; border-radius:4px; cursor:pointer; margin-top:12px; }
+  button.ghost{ background:none; border:1px solid rgba(232,230,223,.3); color:var(--bone); font-weight:400; }
+  button.small{ padding:6px 10px; font-size:13px; margin-top:4px; }
+  .warn{ color:var(--warn); } .ok{ color:var(--ok); } .note{ color:var(--smoke); font-size:14px; }
+  .del{ background:none; border:none; color:var(--hot); font-size:13px; margin:0; padding:2px 4px; letter-spacing:0; float:right; }
+  .big{ font-size:22px; font-weight:700; }
+  footer{ color:var(--smoke); font-size:13px; max-width:820px; margin:0 auto; padding:0 20px 40px; }
+  a{ color:var(--hot); }
+  @media print{ button, .noprint{ display:none !important; } body{ background:#fff; color:#000; } .card{ border-color:#ccc; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SPLIT <span>SHEET</span></h1>
+  <p class="tag">The royalty ledger that lives in YOUR building — not your distributor's. When an account dies, your money records don't.</p>
+</header>
+<main>
+  <div class="card"><strong>How this book works:</strong> tracks and splits are entered once. Royalties come in by hand or by CSV from any distributor — no distributor login, ever. The book does the split math and shows who is owed what. Moving money stays your job; knowing the numbers is this book's.</div>
+
+  <h2>The Book — who is owed what</h2>
+  <div id="ledger"></div>
+
+  <h2>Tracks &amp; Splits</h2>
+  <div id="tracks"></div>
+  <div class="card">
+    <strong>Add a track</strong>
+    <label>Title</label><input type="text" id="nTitle" placeholder="Song title" />
+    <label>Status / note</label><input type="text" id="nStatus" placeholder="Released, upcoming, catalog…" />
+    <label>Collaborators &amp; split %</label>
+    <div id="nSplits"></div>
+    <button class="ghost small" id="nAddSplit">+ collaborator</button>
+    <div id="nSum" class="note"></div>
+    <button id="nAdd">ADD TRACK</button>
+  </div>
+
+  <h2>Add a Royalty</h2>
+  <div class="card">
+    <div class="row">
+      <div><label>Date</label><input type="date" id="eDate" /></div>
+      <div><label>Amount ($)</label><input type="number" id="eAmount" step="0.01" min="0" placeholder="0.00" /></div>
+    </div>
+    <label>Track</label><select id="eTrack"></select>
+    <label>Source (distributor, store, sync, direct…)</label><input type="text" id="eSource" placeholder="e.g. DistroKid statement" />
+    <button id="eAdd">ADD ROYALTY</button>
+  </div>
+
+  <h2>Import a Statement (CSV)</h2>
+  <div class="card">
+    <p class="note">Pick a CSV from any distributor. Split Sheet reads the common columns (date, track title, amount, source), matches titles to your tracks, and shows you the rows before anything is saved. Unmatched rows are skipped and named — nothing enters this book silently.</p>
+    <input type="file" id="csvFile" accept=".csv,text/csv" />
+    <div id="csvPreview"></div>
+  </div>
+
+  <h2>Log a Payout</h2>
+  <div class="card">
+    <div class="row">
+      <div><label>Paid to</label><select id="pName"></select></div>
+      <div><label>Amount ($)</label><input type="number" id="pAmount" step="0.01" min="0" placeholder="0.00" /></div>
+    </div>
+    <div class="row">
+      <div><label>Date</label><input type="date" id="pDate" /></div>
+      <div><label>Note</label><input type="text" id="pNote" placeholder="Cash App, check, cash…" /></div>
+    </div>
+    <button id="pAdd">LOG PAYOUT</button>
+    <div id="payouts"></div>
+  </div>
+
+  <h2>Exports &amp; Backup</h2>
+  <div class="card noprint">
+    <button class="ghost" id="xSplits">DOWNLOAD SPLIT SHEET (CSV)</button>
+    <button class="ghost" id="xOwed">DOWNLOAD OWED SHEET (CSV)</button>
+    <button class="ghost" id="xPrint">PRINT / PDF THE BOOK</button><br/>
+    <button class="ghost" id="xBackup">BACKUP THE WHOLE BOOK (FILE)</button>
+    <label>Restore from a backup file</label><input type="file" id="xRestore" accept=".json,application/json" />
+  </div>
+
+  <p class="note" style="margin-top:26px">A THA OZONE personal software build for FREEHOLD RECORDS — American Douchebag Productions. This book lives on this device. No distributor holds it, no platform can freeze it.</p>
+</main>
+<footer>SPLIT SHEET v1 · Your records, in your building.</footer>
+
+<script>
+"use strict";
+var LS = "ss_book_v1";
+var COLORS = ["#C1121F","#E8E6DF","#6C8EBF","#7FB069","#E0A526","#9B5DE5","#4ECDC4","#F15BB5"];
+function money(n){ return "$" + n.toFixed(2); }
+function uid(){ return Math.random().toString(36).slice(2, 9); }
+function today(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+
+function seed(){
+  return {
+    tracks: [
+      { id: uid(), title: "Sex, Money, & Za", status: "Released Dec 13, 2026 · FREEHOLD RECORDS", splits: [{name:"Profitisee", pct:100}] },
+      { id: uid(), title: "The Game Done Changed, Part 1", status: "Released Dec 19, 2026 · FREEHOLD RECORDS", splits: [{name:"Profitisee", pct:100}] },
+      { id: uid(), title: "The Game Done Changed, Part 2", status: "Upcoming — releases Feb 5, 2027", splits: [{name:"Profitisee", pct:100}] },
+      { id: uid(), title: "Struggle Love", status: "Upcoming — releases Feb 26, 2027", splits: [{name:"Profitisee", pct:100}] }
+    ],
+    entries: [],
+    payouts: []
+  };
+}
+var book;
+try { book = JSON.parse(localStorage.getItem(LS)) || seed(); } catch(e){ book = seed(); }
+function save(){ localStorage.setItem(LS, JSON.stringify(book)); }
+
+function allPeople(){
+  var names = {};
+  book.tracks.forEach(function(t){ t.splits.forEach(function(s){ names[s.name] = true; }); });
+  book.payouts.forEach(function(p){ names[p.name] = true; });
+  return Object.keys(names).sort();
+}
+function owed(){
+  var totals = {};
+  allPeople().forEach(function(n){ totals[n] = { gross: 0, paid: 0 }; });
+  book.entries.forEach(function(e){
+    var t = book.tracks.find(function(x){ return x.id === e.trackId; });
+    if (!t) return;
+    t.splits.forEach(function(s){
+      if (!totals[s.name]) totals[s.name] = { gross: 0, paid: 0 };
+      totals[s.name].gross += Math.round(e.amount * s.pct) / 100;
+    });
+  });
+  book.payouts.forEach(function(p){ if (totals[p.name]) totals[p.name].paid += p.amount; });
+  return totals;
+}
+
+function render(){
+  // ledger
+  var t = owed();
+  var names = Object.keys(t).sort();
+  var html = '<div class="card"><table><tr><th>Person</th><th class="num">Share earned</th><th class="num">Paid out</th><th class="num">Still owed</th></tr>';
+  var anyBalance = false;
+  names.forEach(function(n){
+    var bal = t[n].gross - t[n].paid; if (bal > 0.004) anyBalance = true;
+    html += "<tr><td>" + esc(n) + '</td><td class="num">' + money(t[n].gross) + '</td><td class="num">' + money(t[n].paid) + '</td><td class="num"><strong>' + money(bal) + "</strong></td></tr>";
+  });
+  html += "</table>";
+  if (!book.entries.length) html += '<p class="note">No royalties in the book yet. Add one by hand or import a statement below — the owed math lands here the moment money does.</p>';
+  else if (!anyBalance) html += '<p class="note ok">Everybody is square. Nothing owed to anyone right now.</p>';
+  html += "</div>";
+  document.getElementById("ledger").innerHTML = html;
+
+  // tracks
+  var th = "";
+  book.tracks.forEach(function(tr){
+    var sum = tr.splits.reduce(function(a, s){ return a + (+s.pct || 0); }, 0);
+    var bar = tr.splits.map(function(s, i){ return '<div style="width:' + (+s.pct || 0) + '%;background:' + COLORS[i % COLORS.length] + '"></div>'; }).join("");
+    var lines = tr.splits.map(function(s, i){ return '<span style="color:' + COLORS[i % COLORS.length] + '">●</span> ' + esc(s.name) + " — " + (+s.pct || 0) + "%"; }).join(" &nbsp;·&nbsp; ");
+    var trackGross = book.entries.filter(function(e){ return e.trackId === tr.id; }).reduce(function(a, e){ return a + e.amount; }, 0);
+    th += '<div class="card"><button class="del" data-del="' + tr.id + '">delete track</button><strong>' + esc(tr.title) + '</strong><div class="note">' + esc(tr.status || "") + '</div><div class="splitbar">' + bar + '</div><div>' + lines + '</div>' +
+      (Math.abs(sum - 100) > 0.001 ? '<div class="warn">⚠ This split adds to ' + sum + '% — fix it to 100 so the math stays honest.</div>' : '<div class="note">Split adds to 100. ✓</div>') +
+      '<div class="note">Royalties in the book for this track: <span class="big" style="font-size:17px">' + money(trackGross) + "</span></div></div>";
+  });
+  document.getElementById("tracks").innerHTML = th || '<p class="note">No tracks yet.</p>';
+  document.querySelectorAll("[data-del]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (!confirm("Delete this track and its royalty entries from the book?")) return;
+      book.tracks = book.tracks.filter(function(x){ return x.id !== b.dataset.del; });
+      book.entries = book.entries.filter(function(x){ return x.trackId !== b.dataset.del; });
+      save(); render();
+    });
+  });
+
+  // selects
+  var eSel = document.getElementById("eTrack");
+  eSel.innerHTML = book.tracks.map(function(tr){ return '<option value="' + tr.id + '">' + esc(tr.title) + "</option>"; }).join("");
+  var pSel = document.getElementById("pName");
+  pSel.innerHTML = allPeople().map(function(n){ return "<option>" + esc(n) + "</option>"; }).join("");
+
+  // payouts list
+  var ph = "";
+  book.payouts.slice().reverse().forEach(function(p){
+    ph += '<div class="note">' + esc(p.date) + " · " + esc(p.name) + " · " + money(p.amount) + (p.note ? " · " + esc(p.note) : "") + "</div>";
+  });
+  document.getElementById("payouts").innerHTML = ph;
+}
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+// add-track split rows
+function splitRow(name, pct){
+  var div = document.createElement("div"); div.className = "row"; div.style.marginTop = "6px";
+  div.innerHTML = '<input type="text" placeholder="Collaborator name" value="' + esc(name || "") + '"/><input type="number" placeholder="%" step="0.01" min="0" max="100" value="' + (pct == null ? "" : pct) + '"/>';
+  div.querySelectorAll("input").forEach(function(i){ i.addEventListener("input", sumCheck); });
+  return div;
+}
+function sumCheck(){
+  var sum = 0;
+  document.querySelectorAll("#nSplits input[type=number]").forEach(function(i){ sum += +i.value || 0; });
+  var el = document.getElementById("nSum");
+  el.textContent = "Split so far: " + sum + "%" + (Math.abs(sum - 100) > 0.001 ? " — a clean split sheet adds to exactly 100." : " — clean. ✓");
+  el.className = Math.abs(sum - 100) > 0.001 ? "note warn" : "note ok";
+}
+document.getElementById("nSplits").appendChild(splitRow("Profitisee", 100)); sumCheck();
+document.getElementById("nAddSplit").addEventListener("click", function(){ document.getElementById("nSplits").appendChild(splitRow("", "")); });
+document.getElementById("nAdd").addEventListener("click", function(){
+  var title = document.getElementById("nTitle").value.trim(); if (!title) { alert("Give the track a title first."); return; }
+  var splits = [];
+  document.querySelectorAll("#nSplits .row").forEach(function(r){
+    var ins = r.querySelectorAll("input");
+    if (ins[0].value.trim()) splits.push({ name: ins[0].value.trim(), pct: +ins[1].value || 0 });
+  });
+  if (!splits.length) { alert("Add at least one collaborator."); return; }
+  book.tracks.push({ id: uid(), title: title, status: document.getElementById("nStatus").value.trim(), splits: splits });
+  save(); render();
+  document.getElementById("nTitle").value = ""; document.getElementById("nStatus").value = "";
+  document.getElementById("nSplits").innerHTML = ""; document.getElementById("nSplits").appendChild(splitRow("Profitisee", 100)); sumCheck();
+});
+
+// entries
+document.getElementById("eDate").value = today();
+document.getElementById("pDate").value = today();
+document.getElementById("eAdd").addEventListener("click", function(){
+  var amt = +document.getElementById("eAmount").value;
+  if (!(amt > 0)) { alert("Enter the royalty amount."); return; }
+  book.entries.push({ id: uid(), date: document.getElementById("eDate").value || today(), trackId: document.getElementById("eTrack").value, source: document.getElementById("eSource").value.trim(), amount: amt });
+  save(); render();
+  document.getElementById("eAmount").value = "";
+});
+document.getElementById("pAdd").addEventListener("click", function(){
+  var amt = +document.getElementById("pAmount").value;
+  if (!(amt > 0)) { alert("Enter the payout amount."); return; }
+  book.payouts.push({ id: uid(), date: document.getElementById("pDate").value || today(), name: document.getElementById("pName").value, amount: amt, note: document.getElementById("pNote").value.trim() });
+  save(); render();
+  document.getElementById("pAmount").value = ""; document.getElementById("pNote").value = "";
+});
+
+// CSV import
+function parseCSV(text){
+  var rows = [], row = [], cur = "", q = false;
+  for (var i = 0; i < text.length; i++){
+    var c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ","){ row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(cur); cur = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
+    else cur += c;
+  }
+  row.push(cur); if (row.length > 1 || row[0] !== "") rows.push(row);
+  return rows;
+}
+var pendingImport = [];
+document.getElementById("csvFile").addEventListener("change", function(e){
+  var f = e.target.files[0]; if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var rows = parseCSV(String(reader.result));
+    if (rows.length < 2) { document.getElementById("csvPreview").innerHTML = '<p class="warn">That file has no data rows under a header.</p>'; return; }
+    var head = rows[0].map(function(h){ return h.trim().toLowerCase(); });
+    function col(){ for (var i = 0; i < head.length; i++){ for (var j = 1; j < arguments.length; j++){ if (head[i].indexOf(arguments[j]) >= 0) return i; } } return -1; }
+    var ciDate = col("date", "day"), ciTitle = col("track", "title", "song", "release"), ciAmt = col("amount", "royalt", "gross", "earn", "revenue", "sum"), ciSrc = col("source", "distributor", "store", "platform", "type");
+    if (ciTitle < 0 || ciAmt < 0) { document.getElementById("csvPreview").innerHTML = '<p class="warn">Could not find a track-title column and an amount column in that file. Nothing was imported.</p>'; return; }
+    pendingImport = []; var skipped = [];
+    rows.slice(1).forEach(function(r){
+      var title = (r[ciTitle] || "").trim();
+      var amt = parseFloat(String(r[ciAmt] || "").replace(/[$,]/g, ""));
+      if (!title || !(amt > 0)) { skipped.push(title || "(blank title)"); return; }
+      var track = book.tracks.find(function(t){ return t.title.toLowerCase() === title.toLowerCase(); }) ||
+                  book.tracks.find(function(t){ return title.toLowerCase().indexOf(t.title.toLowerCase()) >= 0 || t.title.toLowerCase().indexOf(title.toLowerCase()) >= 0; });
+      if (!track) { skipped.push(title); return; }
+      pendingImport.push({ id: uid(), date: ciDate >= 0 && r[ciDate] ? String(r[ciDate]).slice(0, 10) : today(), trackId: track.id, trackTitle: track.title, source: ciSrc >= 0 ? (r[ciSrc] || "") : f.name, amount: amt });
+    });
+    var html = '<p class="note">Matched <strong>' + pendingImport.length + '</strong> row(s) ready to import.' + (skipped.length ? ' Skipped ' + skipped.length + ' unmatched: ' + skipped.map(esc).join(", ") : "") + "</p>";
+    if (pendingImport.length){
+      html += "<table><tr><th>Date</th><th>Track</th><th>Source</th><th class='num'>Amount</th></tr>" + pendingImport.map(function(p){ return "<tr><td>" + esc(p.date) + "</td><td>" + esc(p.trackTitle) + "</td><td>" + esc(p.source) + "</td><td class='num'>" + money(p.amount) + "</td></tr>"; }).join("") + "</table>";
+      html += '<button id="csvGo">IMPORT THESE ROWS</button>';
+    }
+    document.getElementById("csvPreview").innerHTML = html;
+    var go = document.getElementById("csvGo");
+    if (go) go.addEventListener("click", function(){
+      pendingImport.forEach(function(p){ delete p.trackTitle; book.entries.push(p); });
+      pendingImport = []; save(); render();
+      document.getElementById("csvPreview").innerHTML = '<p class="ok">Imported. The book above is updated.</p>';
+    });
+  };
+  reader.readAsText(f);
+});
+
+// exports
+function download(name, text, type){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain" }));
+  a.download = name; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+document.getElementById("xSplits").addEventListener("click", function(){
+  var lines = ["Track,Status,Collaborator,Split %"];
+  book.tracks.forEach(function(t){ t.splits.forEach(function(s){ lines.push([csvq(t.title), csvq(t.status || ""), csvq(s.name), s.pct].join(",")); }); });
+  download("split-sheet.csv", lines.join("\n"), "text/csv");
+});
+document.getElementById("xOwed").addEventListener("click", function(){
+  var t = owed(); var lines = ["Person,Share earned,Paid out,Still owed"];
+  Object.keys(t).sort().forEach(function(n){ lines.push([csvq(n), t[n].gross.toFixed(2), t[n].paid.toFixed(2), (t[n].gross - t[n].paid).toFixed(2)].join(",")); });
+  download("owed-sheet.csv", lines.join("\n"), "text/csv");
+});
+function csvq(s){ return '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"'; }
+document.getElementById("xPrint").addEventListener("click", function(){ window.print(); });
+document.getElementById("xBackup").addEventListener("click", function(){ download("split-sheet-backup.json", JSON.stringify(book, null, 2), "application/json"); });
+document.getElementById("xRestore").addEventListener("change", function(e){
+  var f = e.target.files[0]; if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try { var b = JSON.parse(String(reader.result)); if (!b.tracks || !b.entries || !b.payouts) throw new Error("shape"); book = b; save(); render(); alert("Book restored from the backup file."); }
+    catch(err){ alert("That file is not a Split Sheet backup. Nothing changed."); }
+  };
+  reader.readAsText(f);
+});
+
+render();
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/split-sheet/sw.js").catch(function(){}); }
+</script>
+</body>
+</html>
