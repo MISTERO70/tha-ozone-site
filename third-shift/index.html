@@ -128,13 +128,15 @@ function planDay(date){
   var sStart = mins(first.start), sEnd = mins(last.end); if (sEnd <= sStart) sEnd += 1440;
   var sleepStart = sEnd + 210; // wind down after the shift, then 8 hours protected
   var sleepEnd = sleepStart + 480;
+  var wake = sleepEnd > 1440 ? sleepEnd - 1440 : sleepEnd; // clock time you rise that day
   blocks.push({kind:"SLEEP", cls:"sleep", text: fmtRange(sleepStart, sleepEnd), note:"Protected main sleep — wind down after the shift, then the full window. Phone down, door closed."});
   shifts.forEach(function(s){ blocks.push({kind:"WORK", cls:"work", text: fmtRange(mins(s.start), mins(s.end)), note: s.label || "Work"}); });
   var napEnd = sStart - 60, napStart = napEnd - 90;
-  if (napStart > sleepEnd + 30) blocks.push({kind:"NAP", cls:"nap", text: fmtRange(napStart, napEnd), note:"Optional pre-shift nap — one full 90-minute cycle. A 20-minute top-up works too; your call."});
+  var napShown = napStart >= wake + 45;
+  if (napShown) blocks.push({kind:"NAP", cls:"nap", text: fmtRange(napStart, napEnd), note:"Optional pre-shift nap — one full 90-minute cycle. A 20-minute top-up works too; your call."});
   if (isTrain){
-    var wStart = sleepEnd + 30, wEnd = wStart + 75;
-    if (wEnd <= napStart - 15 || napStart <= sleepEnd + 30) blocks.push({kind:"WORKOUT", cls:"train", text: fmtRange(wStart, wEnd), note:"Before the shift, after sleep. Spine-safe: no heavy back loading."});
+    var wStart = wake + 30, wEnd = wStart + 75;
+    if (napShown ? (wEnd <= napStart - 15) : (wEnd <= sStart - 30)) blocks.push({kind:"WORKOUT", cls:"train", text: fmtRange(wStart, wEnd), note:"Before the shift, after sleep. Spine-safe: no heavy back loading."});
   }
   return {off:false, blocks:blocks};
 }
