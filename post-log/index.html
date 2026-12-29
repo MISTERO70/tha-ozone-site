@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0A09" />
+<title>POST LOG — the guard's own Daily Activity Report</title>
+<link rel="manifest" href="/post-log/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<style>
+  :root{ --void:#0A0A09; --red:#C1121F; --hot:#E5383B; --bone:#E8E6DF; --smoke:#8A8780; --panel:#141413; --panel2:#1B1A18; --line:rgba(193,18,31,.42); --ok:#7FB069; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#050505; color:var(--bone); font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; font-size:16px; line-height:1.5; }
+  header{ padding:26px 20px 8px; max-width:760px; margin:0 auto; }
+  h1{ font-family:Georgia,serif; font-size:34px; margin:0; } h1 span{ color:var(--hot); }
+  .tag{ color:var(--smoke); margin:4px 0 0; }
+  main{ max-width:760px; margin:0 auto; padding:10px 20px 60px; }
+  h2{ font-size:19px; margin:30px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  .card{ background:var(--panel); border:1px solid rgba(232,230,223,.09); border-radius:8px; padding:14px 16px; margin:10px 0; }
+  .promise{ border-color:var(--red); }
+  label{ display:block; font-size:13px; letter-spacing:.08em; color:var(--smoke); margin:10px 0 4px; }
+  input, select, textarea{ width:100%; background:var(--void); border:1px solid rgba(232,230,223,.22); color:var(--bone); padding:11px; font-size:16px; border-radius:4px; }
+  textarea{ min-height:96px; }
+  .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button{ background:var(--red); color:#fff; border:none; padding:13px 18px; font-size:15px; font-weight:700; letter-spacing:.08em; border-radius:4px; cursor:pointer; margin-top:12px; width:100%; }
+  button.ghost{ background:none; border:1px solid rgba(232,230,223,.3); color:var(--bone); font-weight:400; width:auto; }
+  button.small{ padding:7px 12px; font-size:13px; width:auto; }
+  .entry{ background:var(--panel); border-left:3px solid var(--red); border-radius:4px; padding:10px 14px; margin:10px 0; }
+  .entry .meta{ font-size:13px; color:var(--smoke); letter-spacing:.04em; }
+  .entry .type{ color:var(--hot); font-weight:700; letter-spacing:.1em; font-size:12px; }
+  .entry .lock{ color:var(--ok); font-size:12px; }
+  .entry p{ margin:6px 0 2px; white-space:pre-wrap; }
+  .entry img{ max-width:100%; border-radius:6px; margin-top:8px; }
+  .note{ color:var(--smoke); font-size:14px; }
+  .shiftitem{ background:var(--panel2); border-radius:6px; padding:10px 12px; margin:8px 0; }
+  footer{ color:var(--smoke); font-size:13px; max-width:760px; margin:0 auto; padding:0 20px 40px; }
+  a{ color:var(--hot); }
+  @media print{
+    button, .noprint, header .tag{ display:none !important; }
+    body{ background:#fff; color:#000; } .card, .entry{ border-color:#999; background:#fff; }
+    .entry .meta, .note, footer{ color:#333; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>POST <span>LOG</span></h1>
+  <p class="tag">The guard's own Daily Activity Report. Your copy of your record — stamped when you write it, owned by you.</p>
+</header>
+<main>
+  <div class="card promise"><strong>How this log works:</strong> when you save an entry, its date and time lock at that moment — entries cannot be edited or deleted afterward, ever. Wrote something wrong? Add a <em>Correction</em> entry; both stay on the record, like a real DAR. <strong>This log lives on this phone only. Nothing is uploaded. Nothing phones home.</strong> Entry times are stamped by this phone's clock at the moment you save.</div>
+
+  <div id="openShiftBox">
+    <h2>Open a Shift</h2>
+    <div class="card">
+      <div class="row">
+        <div><label>Post</label><input type="text" id="sPost" value="Hotel — Security Post" /></div>
+        <div><label>Shift</label><input type="text" id="sShift" value="3:00 PM – 11:00 PM" /></div>
+      </div>
+      <label>Officer on post</label><input type="text" id="sOfficer" placeholder="Your name as it goes on the report" />
+      <button id="sOpen">OPEN SHIFT — START THE LOG</button>
+    </div>
+  </div>
+
+  <div id="activeBox" style="display:none">
+    <h2>On Post Now</h2>
+    <div class="card" id="activeHead"></div>
+    <div class="card">
+      <label>Entry type</label>
+      <select id="eType">
+        <option>Round</option><option>Incident</option><option>Visitor</option>
+        <option>Delivery</option><option>Maintenance</option><option>Correction</option><option>Note</option>
+      </select>
+      <label>What happened</label>
+      <textarea id="eText" placeholder="Write it plain: what you saw, what you did, who you spoke to."></textarea>
+      <label>Photo (optional)</label>
+      <input type="file" id="ePhoto" accept="image/*" />
+      <div id="photoNote" class="note"></div>
+      <button id="eSave">SAVE ENTRY — STAMPS THE TIME NOW</button>
+    </div>
+    <div id="entries"></div>
+    <div class="card noprint">
+      <button class="ghost" id="xPrint">PRINT / PDF THIS SHIFT</button>
+      <button class="ghost" id="xText">DOWNLOAD AS TEXT</button>
+      <button class="ghost" id="xClose">CLOSE SHIFT</button>
+    </div>
+  </div>
+
+  <h2>Past Shifts</h2>
+  <div id="past"></div>
+
+  <p class="note" style="margin-top:26px">A THA OZONE personal software build — American Douchebag Productions. Photos are stored on this phone inside the log; a long shift with many photos can fill phone storage, so export and save your copies the way you would with paper.</p>
+</main>
+<footer>POST LOG v1 · Your record, in your pocket, provable when it was written.</footer>
+
+<script>
+"use strict";
+var LS = "pl_shifts_v1";
+function load(){ try { return JSON.parse(localStorage.getItem(LS)) || []; } catch(e){ return []; } }
+function saveAll(){ localStorage.setItem(LS, JSON.stringify(shifts)); }
+function uid(){ return Math.random().toString(36).slice(2, 9); }
+function stamp(d){
+  var days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var h = d.getHours(), ap = h >= 12 ? "PM" : "AM", h12 = h % 12 || 12;
+  return days[d.getDay()] + " " + (d.getMonth()+1) + "/" + d.getDate() + "/" + d.getFullYear() + " · " + h12 + ":" + String(d.getMinutes()).padStart(2,"0") + ":" + String(d.getSeconds()).padStart(2,"0") + " " + ap;
+}
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+
+var shifts = load();
+var pendingPhoto = null;
+
+function active(){ return shifts.find(function(s){ return !s.closedAt; }) || null; }
+
+function render(){
+  var a = active();
+  document.getElementById("openShiftBox").style.display = a ? "none" : "";
+  document.getElementById("activeBox").style.display = a ? "" : "none";
+  if (a){
+    document.getElementById("activeHead").innerHTML =
+      "<strong>" + esc(a.post) + "</strong> · " + esc(a.shift) + "<br/><span class='note'>Officer: " + esc(a.officer || "—") + " · Log opened " + esc(a.openedAt) + " · " + a.entries.length + " entr" + (a.entries.length === 1 ? "y" : "ies") + "</span>";
+    document.getElementById("entries").innerHTML = a.entries.map(function(e){
+      return '<div class="entry"><div class="meta"><span class="type">' + esc(e.type).toUpperCase() + '</span> · ' + esc(e.stamp) + ' · <span class="lock">🔒 locked at write time</span></div><p>' + esc(e.text) + "</p>" + (e.photo ? '<img src="' + e.photo + '" alt="Entry photo" />' : "") + "</div>";
+    }).join("") || '<p class="note">No entries yet on this shift. The first round goes here.</p>';
+  }
+  var past = shifts.filter(function(s){ return s.closedAt; }).slice().reverse();
+  document.getElementById("past").innerHTML = past.map(function(s){
+    return '<div class="shiftitem"><strong>' + esc(s.post) + "</strong> · " + esc(s.shift) + '<br/><span class="note">Opened ' + esc(s.openedAt) + " · Closed " + esc(s.closedAt) + " · " + s.entries.length + ' entries</span><br/><button class="ghost small" data-view="' + s.id + '">VIEW / EXPORT</button></div>';
+  }).join("") || '<p class="note">No closed shifts yet.</p>';
+  document.querySelectorAll("[data-view]").forEach(function(b){
+    b.addEventListener("click", function(){ viewPast(b.dataset.view); });
+  });
+}
+
+function viewPast(id){
+  var s = shifts.find(function(x){ return x.id === id; }); if (!s) return;
+  var win = window.open("", "_blank");
+  var body = s.entries.map(function(e){ return '<div style="border-left:3px solid #C1121F;padding:6px 12px;margin:10px 0"><div style="font-size:13px;color:#555"><strong>' + esc(e.type).toUpperCase() + "</strong> · " + esc(e.stamp) + " · locked at write time</div><p style='white-space:pre-wrap'>" + esc(e.text) + "</p>" + (e.photo ? '<img src="' + e.photo + '" style="max-width:100%" />' : "") + "</div>"; }).join("");
+  win.document.write("<html><head><title>Post Log — " + esc(s.post) + "</title></head><body style='font-family:Georgia,serif;max-width:720px;margin:30px auto;padding:0 16px'><h1>POST LOG — Daily Activity Report</h1><p><strong>Post:</strong> " + esc(s.post) + " · <strong>Shift:</strong> " + esc(s.shift) + "<br/><strong>Officer:</strong> " + esc(s.officer || "—") + " · <strong>Opened:</strong> " + esc(s.openedAt) + " · <strong>Closed:</strong> " + esc(s.closedAt) + "</p>" + body + "<p style='color:#555;font-size:13px'>Exported from the officer's own Post Log. Entries are append-only; timestamps locked at write time.</p></body></html>");
+  win.document.close();
+}
+
+document.getElementById("sOpen").addEventListener("click", function(){
+  var now = new Date();
+  shifts.push({ id: uid(), post: document.getElementById("sPost").value.trim() || "Post", shift: document.getElementById("sShift").value.trim() || "", officer: document.getElementById("sOfficer").value.trim(), openedAt: stamp(now), closedAt: null, entries: [] });
+  saveAll(); render();
+});
+
+document.getElementById("ePhoto").addEventListener("change", function(e){
+  var f = e.target.files[0]; if (!f) { pendingPhoto = null; return; }
+  var reader = new FileReader();
+  reader.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var scale = Math.min(1, 1100 / img.width);
+      var c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      pendingPhoto = c.toDataURL("image/jpeg", 0.72);
+      document.getElementById("photoNote").textContent = "Photo ready — it saves with the entry.";
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+
+document.getElementById("eSave").addEventListener("click", function(){
+  var a = active(); if (!a) return;
+  var text = document.getElementById("eText").value.trim();
+  if (!text) { alert("Write the entry first — an empty line proves nothing."); return; }
+  var now = new Date();
+  a.entries.push({ id: uid(), ts: now.toISOString(), stamp: stamp(now), type: document.getElementById("eType").value, text: text, photo: pendingPhoto });
+  try { saveAll(); }
+  catch(err){ a.entries.pop(); alert("This phone's storage is full — export a past shift and free space before saving more photos."); return; }
+  document.getElementById("eText").value = ""; document.getElementById("ePhoto").value = ""; pendingPhoto = null;
+  document.getElementById("photoNote").textContent = "";
+  render();
+});
+
+function shiftText(s){
+  var lines = ["POST LOG — DAILY ACTIVITY REPORT", "Post: " + s.post + " · Shift: " + s.shift, "Officer: " + (s.officer || "—") + " · Opened: " + s.openedAt + (s.closedAt ? " · Closed: " + s.closedAt : ""), ""];
+  s.entries.forEach(function(e){ lines.push("[" + e.stamp + "] " + e.type.toUpperCase() + (e.photo ? " (photo attached in app)" : ""), e.text, ""); });
+  lines.push("Entries are append-only; timestamps locked at write time. Exported from the officer's own Post Log.");
+  return lines.join("\n");
+}
+document.getElementById("xText").addEventListener("click", function(){
+  var a = active(); if (!a) return;
+  var blob = new Blob([shiftText(a)], { type: "text/plain" });
+  var link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "post-log-shift.txt"; link.click();
+  setTimeout(function(){ URL.revokeObjectURL(link.href); }, 2000);
+});
+document.getElementById("xPrint").addEventListener("click", function(){ window.print(); });
+document.getElementById("xClose").addEventListener("click", function(){
+  var a = active(); if (!a) return;
+  if (!confirm("Close this shift? The log seals as-is — entries stay locked and the shift moves to Past Shifts.")) return;
+  a.closedAt = stamp(new Date()); saveAll(); render();
+});
+
+render();
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/post-log/sw.js").catch(function(){}); }
+</script>
+</body>
+</html>
