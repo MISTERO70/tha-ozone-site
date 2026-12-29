@@ -670,3 +670,7 @@
         html{ scroll-behavior:auto; }
         .card{ transition:none; }
       }
+
+/* network identity line — hero (Dec 29, 2026, network format adoption) */
+.network-line{ margin:20px auto 4px; max-width:660px; color:var(--bone); font-size:17px; line-height:1.55; }
+.network-line .mission{ color:var(--smoke); font-style:italic; }
