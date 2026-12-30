@@ -2,7 +2,7 @@
    Offline shell for thaozone.com. Network-first for pages so the site
    never goes stale; cache-first for the app shell and icons.
    Never touches /api/ (the signup door) or anything cross-origin. */
-var CACHE = "ozone-shell-v1";
+var CACHE = "ozone-shell-v2";
 var SHELL = [
   "/",
   "/ozone-popup.js",
