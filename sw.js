@@ -2,7 +2,7 @@
    Offline shell for thaozone.com. Network-first for pages so the site
    never goes stale; cache-first for the app shell and icons.
    Never touches /api/ (the signup door) or anything cross-origin. */
-var CACHE = "ozone-shell-v2";
+var CACHE = "ozone-shell-v3";
 var SHELL = [
   "/",
   "/ozone-popup.js",
@@ -69,11 +69,22 @@ self.addEventListener("fetch", function (event) {
   }
 
   // Static pieces: cache first, refresh in the background.
+  // Dec 30, 2026 hardening: a non-navigation response that comes back as
+  // text/html is a page, not an asset (during the Dec 29 slim-down the
+  // host served the homepage HTML for image paths) — never cache it as
+  // an asset, and never serve a cached copy of it as one.
   event.respondWith(
     caches.match(request).then(function (cached) {
+      if (cached && (cached.headers.get("content-type") || "").indexOf("text/html") === 0) {
+        cached = null;
+      }
       var network = fetch(request)
         .then(function (response) {
-          if (response && response.status === 200) {
+          if (
+            response &&
+            response.status === 200 &&
+            (response.headers.get("content-type") || "").indexOf("text/html") !== 0
+          ) {
             var copy = response.clone();
             caches.open(CACHE).then(function (cache) {
               cache.put(request, copy);
