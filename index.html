@@ -109,7 +109,7 @@
           </div>
           <p style="color:#B9B3A4; max-width:620px;" id="liveStatusText">Off air — the next live show pops up here when MISTER O goes live.</p>
           <div id="liveFormWrap">
-            <form class="paper-form" id="liveForm" action="https://app.kit.com/forms/10367179/subscriptions" method="post">
+            <form class="paper-form" id="liveForm">
               <label for="liveEmail" style="position:absolute;left:-9999px;">Email address</label>
               <input type="email" id="liveEmail" name="email_address" placeholder="your@email.com" autocomplete="email" required />
               <button class="btn btn-solid" type="submit">Get the live alert</button>
@@ -1894,7 +1894,7 @@
             <h4>The Daily O — The Morning Paper</h4>
             <p>One page, no noise — built fresh each morning and read in two minutes: the day's schedule, the mail that matters, and the Chicago weather. It lands in your inbox before the 9 AM post.</p>
 <div id="paperFormWrap">
-            <form class="paper-form" id="paperForm" action="https://app.kit.com/forms/10367179/subscriptions" method="post">
+            <form class="paper-form" id="paperForm">
               <label class="sr" for="paperEmail" style="position:absolute;left:-9999px;">Email address</label>
               <input type="email" id="paperEmail" name="email_address" placeholder="your@email.com" autocomplete="email" required />
               <button class="btn btn-solid" type="submit">Put me on the list</button>
@@ -2137,10 +2137,10 @@
           });
         });
 
-        /* ---------- signup forms post directly to Kit (form 10367179) ----------
-           Both forms use a standard HTML form POST to
-           https://app.kit.com/forms/10367179/subscriptions
-           with the email field named "email_address". No JS interception. */
+        /* ---------- signup forms ----------
+           Both forms post to the house signup door (/api/signup) through
+           the wire() handler at the end of this page. Kit was removed
+           from this site Dec 29, 2026 and stays off. */
 
         /* ---------- Keisha's daily line (rotates by day) ---------- */
         var keishaLines = [
@@ -2236,5 +2236,71 @@
 </script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70bb909fcd6de92',t:'MTc5ODQxMDEzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70bb909fcd6de92',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script src="/ozone-popup.js" defer></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});}</script>
+
+<script>
+/* House signup door — the Live-alert and Daily O forms post to our own
+   /api/signup (Worker + D1), the same door as the popup. Wired Dec 30, 2026
+   (functional code check): the forms had regressed to the removed Kit
+   endpoint; Kit stays off this site per the Dec 29, 2026 ruling. */
+(function () {
+  function wire(formId, inputId, noteId, pageTag) {
+    var form = document.getElementById(formId);
+    if (!form) return;
+    var input = document.getElementById(inputId);
+    var note = document.getElementById(noteId);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = (input.value || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        if (note) note.textContent = "That email doesn't look right \u2014 check it and try again.";
+        return;
+      }
+      var btn = form.querySelector('button[type="submit"]');
+      var btnText = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Signing you up\u2026"; }
+      fetch("/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, page: pageTag })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.ok) {
+            var d = new Date();
+            d.setTime(d.getTime() + 365 * 24 * 60 * 60 * 1000);
+            document.cookie = "ozone_list_joined=1; expires=" + d.toUTCString() + "; path=/; SameSite=Lax; Secure";
+            if (note) note.textContent = "You're in. Watch your inbox.";
+            if (btn) btn.textContent = "YOU'RE IN";
+            input.value = "";
+          } else {
+            if (note) note.textContent = "Something went wrong \u2014 try once more.";
+            if (btn) { btn.disabled = false; btn.textContent = btnText; }
+          }
+        })
+        .catch(function () {
+          if (note) note.textContent = "Something went wrong \u2014 try once more.";
+          if (btn) { btn.disabled = false; btn.textContent = btnText; }
+        });
+    });
+  }
+  wire("liveForm", "liveEmail", "liveFormNote", "/#live");
+  wire("paperForm", "paperEmail", "formNote", "/#daily-o");
+})();
+</script>
+<script>
+/* Anchor landing repair (Dec 30, 2026): JS-filled blocks above a deep
+   link grow after first paint and can strand a /#section landing short
+   of its target (the /#tip miss in Roger's browser). Re-jump on load,
+   once settled. The stylesheet's scroll-margin-top handles the header. */
+(function () {
+  function jump() {
+    if (location.hash.length > 1) {
+      var el = document.getElementById(location.hash.slice(1));
+      if (el) el.scrollIntoView();
+    }
+  }
+  window.addEventListener("load", function () { jump(); setTimeout(jump, 700); });
+})();
+</script>
 </body>
 </html>
